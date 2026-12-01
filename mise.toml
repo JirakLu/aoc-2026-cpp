@@ -1,0 +1,28 @@
+[tools]
+cmake = "4"
+ninja = "1"
+
+[tasks.new]
+description = "Scaffold a day from the template and download its input"
+usage = 'arg "<day>"'
+run = 'cmake -D DAY=${usage_day} -P cmake/new_day.cmake'
+
+[tasks.day]
+description = "Build a day, check its examples, then solve your input"
+usage = '''
+arg "<day>"
+flag "-r --release" help="Optimized build without sanitizers"
+'''
+run = '''
+preset=$([ "${usage_release:-false}" = "true" ] && echo release || echo debug)
+target=$(printf "day%02d" "${usage_day}")
+[ -d "build/${preset}" ] || cmake --preset "${preset}"
+cmake --build --preset "${preset}" --target "${target}" && "./build/${preset}/${target}"
+'''
+
+[tasks.test]
+description = "Build every day and check all examples"
+run = '''
+[ -d build/debug ] || cmake --preset debug
+cmake --build --preset debug && ctest --preset debug
+'''

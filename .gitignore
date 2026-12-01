@@ -5,10 +5,6 @@
 *.DS_Store
 compile_commands.json
 
-build*
-cmake-build-debug
-cmake-build-release
+build/
 
-inputs/*
-src/inputs.h
-src/cli/SolverFactory.h
+inputs/

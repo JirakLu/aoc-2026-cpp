@@ -1,0 +1,47 @@
+# Usage: cmake -D DAY=<n> -P cmake/new_day.cmake
+cmake_minimum_required(VERSION 3.28)
+
+set(YEAR 2026)
+cmake_path(GET CMAKE_CURRENT_LIST_DIR PARENT_PATH root)
+
+if(NOT DAY MATCHES "^[0-9]+$" OR DAY LESS 1 OR DAY GREATER 25)
+    message(FATAL_ERROR "Usage: cmake -D DAY=<1-25> -P cmake/new_day.cmake")
+endif()
+math(EXPR DAY "${DAY}")
+string(LENGTH "${DAY}" length)
+if(length EQUAL 1)
+    set(name "day0${DAY}")
+else()
+    set(name "day${DAY}")
+endif()
+
+set(source "${root}/src/days/${name}.cpp")
+if(EXISTS "${source}")
+    message(STATUS "Already exists: ${source}")
+else()
+    configure_file("${root}/templates/day.cpp.in" "${source}" @ONLY)
+    message(STATUS "Created ${source}")
+endif()
+
+set(input "${root}/inputs/${name}.txt")
+if(EXISTS "${input}")
+    message(STATUS "Already downloaded: ${input}")
+elseif(NOT EXISTS "${root}/.session")
+    message(WARNING "No .session file, skipping input download")
+else()
+    file(READ "${root}/.session" session)
+    string(STRIP "${session}" session)
+    string(REGEX REPLACE "^session=" "" session "${session}")
+    set(url "https://adventofcode.com/${YEAR}/day/${DAY}/input")
+    file(DOWNLOAD "${url}" "${input}"
+        HTTPHEADER "Cookie: session=${session}"
+        HTTPHEADER "User-Agent: aoc-2026-cpp input fetcher (cmake file(DOWNLOAD))"
+        STATUS status)
+    list(GET status 0 code)
+    if(NOT code EQUAL 0)
+        file(REMOVE "${input}")
+        list(GET status 1 reason)
+        message(FATAL_ERROR "Failed to download ${url}: ${reason}")
+    endif()
+    message(STATUS "Downloaded ${input}")
+endif()

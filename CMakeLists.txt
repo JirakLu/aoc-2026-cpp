@@ -1,77 +1,47 @@
-cmake_minimum_required(VERSION 3.20)
-project(adventofcode
-        VERSION 0.1.0
-        DESCRIPTION "Advent of Code 2024"
-        LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.28)
+project(aoc2026 DESCRIPTION "Advent of Code 2026" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+option(AOC_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+
+add_library(aoc INTERFACE)
+target_include_directories(aoc INTERFACE src)
+target_compile_definitions(aoc INTERFACE
+    AOC_INPUT_DIR="${PROJECT_SOURCE_DIR}/inputs"
+    # Bounds-checked operator[], iterators, optional access, ... in Debug builds.
+    $<$<CONFIG:Debug>:_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_DEBUG>
+    $<$<CONFIG:Debug>:_GLIBCXX_ASSERTIONS>)
+
 if(MSVC)
-        add_compile_options("/W4" "$<$<CONFIG:RELEASE>:/O2>")
+    target_compile_options(aoc INTERFACE /W4 /permissive- /utf-8)
 else()
-        set(CMAKE_CXX_FLAGS "-Wshadow -Wall -Wextra -Wfatal-errors -Wconversion -Wpedantic")
-        set(CMAKE_CXX_FLAGS_DEBUG "-g")
-        set(CMAKE_CXX_FLAGS_RELEASE "-O3")
+    target_compile_options(aoc INTERFACE
+        -Wall -Wextra -Wpedantic
+        -Wshadow -Wconversion -Wsign-conversion -Wdouble-promotion
+        -Wold-style-cast -Wcast-align -Wnull-dereference
+        -Wnon-virtual-dtor -Woverloaded-virtual
+        -Wimplicit-fallthrough -Wformat=2)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        target_compile_options(aoc INTERFACE
+            -Wduplicated-cond -Wduplicated-branches -Wlogical-op -Wuseless-cast)
+    endif()
 endif()
 
-### INPUTS ###
-### Handle inputs as string_views and auto generate inputs.h
-set(INPUTS_CONTENT "")
-foreach(DAY_NUMBER RANGE 1 25)
-        if (EXISTS "${CMAKE_SOURCE_DIR}/inputs/day${DAY_NUMBER}.txt")
-                file(READ "${CMAKE_SOURCE_DIR}/inputs/day${DAY_NUMBER}.txt" INPUT_CONTENT)
-                # Remove the line break at the end of the file or the split_view will return one extra line
-                string(REGEX REPLACE "\n$" "" TRIMMED_INPUT_CONTENT "${INPUT_CONTENT}")
-                string(APPEND INPUTS_CONTENT "R\"(${TRIMMED_INPUT_CONTENT})\",\n")
-        else()
-                string(APPEND INPUTS_CONTENT "R\"()\",\n")
-        endif()
+if(AOC_SANITIZE)
+    target_compile_options(aoc INTERFACE -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    target_link_options(aoc INTERFACE -fsanitize=address,undefined)
+endif()
+
+enable_testing()
+
+file(GLOB days CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/src/days/day*.cpp")
+foreach(source IN LISTS days)
+    cmake_path(GET source STEM day)
+    add_executable(${day} ${source})
+    target_link_libraries(${day} PRIVATE aoc)
+    add_test(NAME ${day} COMMAND ${day} --test)
 endforeach()
-
-configure_file(
-        ${CMAKE_SOURCE_DIR}/templates/inputs.h.in
-        ${CMAKE_SOURCE_DIR}/src/inputs.h
-        @ONLY
-)
-### END INPUTS ###
-
-### DAY SOLVERS ###
-### Append the day solvers to the factory
-file(GLOB DAY_SOLVERS "${CMAKE_SOURCE_DIR}/src/problems/day*.h")
-list(LENGTH DAY_SOLVERS NB_DAYS)
-set(CASES "")
-set(INCLUDES "")
-set(AVAILABLE_DAYS "")
-
-foreach(DAY_SOLVER ${DAY_SOLVERS})
-        get_filename_component(DAY ${DAY_SOLVER} NAME_WE)
-        string(SUBSTRING ${DAY} 3 -1 DAY_NUMBER)
-        string(APPEND INCLUDES "#include \"problems/${DAY}.h\"\n")
-        string(APPEND CASES "        case ${DAY_NUMBER}: return std::make_unique<Day${DAY_NUMBER}>();\n")
-        string(APPEND AVAILABLE_DAYS "${DAY_NUMBER}, ")
-endforeach()
-
-configure_file(
-        ${CMAKE_SOURCE_DIR}/templates/SolverFactory.h.in
-        ${CMAKE_SOURCE_DIR}/src/cli/SolverFactory.h
-        @ONLY
-)
-### END DAY SOLVERS ###
-
-# Watch for changes in inputs and problems so it reconfigures at build automatically
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/inputs)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/problems)
-
-# Create a library containing all the problems
-set(PROBLEMS_LIB problems)
-file (GLOB PROBLEMS "${CMAKE_SOURCE_DIR}/src/problems/*")
-add_library(${PROBLEMS_LIB} STATIC ${PROBLEMS})
-set_target_properties(${PROBLEMS_LIB} PROPERTIES LINKER_LANGUAGE CXX)
-
-# Generate the final executable
-add_executable(${PROJECT_NAME} src/main.cpp)
-target_link_libraries(${PROJECT_NAME} ${PROBLEMS_LIB})
-
-target_include_directories(${PROJECT_NAME} PRIVATE src)
-
-# Add tests
-include(tests.cmake)

@@ -1,0 +1,29 @@
+#include "aoc.hpp"
+
+namespace {
+
+constexpr std::string_view example = R"(
+)";
+
+auto part1([[maybe_unused]] std::string_view input) -> aoc::Answer {
+    return {};
+}
+
+auto part2([[maybe_unused]] std::string_view input) -> aoc::Answer {
+    return {};
+}
+
+} // namespace
+
+auto main(int argc, char** argv) -> int {
+    return aoc::run(
+        {
+            .day = @DAY@,
+            .part1 = part1,
+            .part2 = part2,
+            .examples = {
+                { .input = example, .part1 = {}, .part2 = {} },
+            },
+        },
+        argc, argv);
+}

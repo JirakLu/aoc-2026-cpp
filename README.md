@@ -1,101 +1,77 @@
-# Advent Of Code C++ Template
+# Advent of Code 2026 — C++23
 
-This is a template for C++ solutions to the [Advent of Code](https://adventofcode.com/) challenges.
-
-It uses CMake to retrieve the inputs, generate unit tests and sources for each day. 
-
-Each input is turned into a string_view inside an array of string_views, so that the input is available at compile time, one item for each day.
-
-Unit tests are already setup for the 25 days of the advent calendar, and can be run with `ctest` or with a provided CLI.
+Each day is a single file, `src/days/dayNN.cpp`, and builds to its own executable. Running it checks your examples and then solves your input.
 
 ## Requirements
 
-- CMake
-- C++17 compiler
+- A C++23 compiler: Apple Clang 17+, Clang 19+ or GCC 14+
+- CMake 3.28+ and Ninja (`mise install` sets up both)
 
-## Usage
+## Setup
 
-### Setup
+Log in to adventofcode.com, copy the value of the `session` cookie from your browser's dev tools and save it in `.session` at the repo root. It is gitignored.
 
-First you will need to retrieve your session cookie from the adventofcode website. It will allow to get your inputs automatically.
-
-To do so, open the developer console of your browser, go to the network tab, and reload the page. Look for the request to `input` and copy the value of the `cookie` header.
-
-Then, create a file named `.session` at the root of the project and paste the cookie value in it.
-
-### Generate a new day
-
-To generate a new day, run the following command:
+## Daily loop
 
 ```bash
-cmake -D DAY=1 -P generate_day.cmake
+mise run new 3        # creates src/days/day03.cpp and downloads inputs/day03.txt
+mise run day 3        # builds day03, checks the examples, then solves your input
+mise run day 3 -r     # same, as an optimized build without sanitizers
+mise run test         # checks every day's examples (ctest)
 ```
 
-Or generate multiple days at a time 
+A day file looks like this:
 
-```bash
-cmake -D DAYS=1,2,3 -P generate_day.cmake
-```
+```cpp
+#include "aoc.hpp"
 
-This will take care of reading your input for the day, put it in a text file, and generate the sources for the day. 
+namespace {
 
-The source files are put in the `src/problems` directory, and the input files in the `inputs` directory. You can access the input from the class using the `input_data` member.
+constexpr std::string_view example = R"(
+3   4
+4   3
+)";
 
-```c++
-#include "day1.h"
-
-namespace adventofcode
-{
-    Day1::Day1() : DaySolver(1) {
-        // Data for tests
-        test_data = R"()";
-        test_results = { 0, 0 };
+auto part1(std::string_view input) -> aoc::Answer {
+    std::int64_t total = 0;
+    for (const auto line : aoc::lines(input)) {
+        total += aoc::numbers(line)[0];
     }
+    return total;
+}
 
-    long Day1::solvePart1() {
-        return 0;
-    }
+auto part2(std::string_view) -> aoc::Answer { return {}; }
 
-    long Day1::solvePart2() {
-        return 0;
-    }
+} // namespace
+
+auto main(int argc, char** argv) -> int {
+    return aoc::run({ .day = 3, .part1 = part1, .part2 = part2,
+                      .examples = { { .input = example, .part1 = 7 } } },
+                    argc, argv);
 }
 ```
 
-Just fill out the `solvePartN` methods of the day class, they should return the result for each part of the day.
+- `aoc::Answer` accepts any integer type or a string, so a part can return whatever type fits.
+- If a part's examples fail, that part is not run on your real input.
+- Leave `.part1` or `.part2` out of an example to skip that check. Add another example if part 2 uses a different input.
+- The leading newline of an example literal and the trailing newline of each input are trimmed.
+- `aoc.hpp` also provides `aoc::lines`, `aoc::parse<T>` and `aoc::numbers<T>`.
 
-You can also fill the constructor of the day class with the test data and the expected results for each part. It will be used by unit tests to validate your solution. An optional member test_data2 is available for the second part of the day if required.
+## Build configuration
 
-Any change to the file structure will be picked up by CMake and re-trigger a configure so everything is up to date.
+| Preset    | What it is                                                                                    |
+| --------- | --------------------------------------------------------------------------------------------- |
+| `debug`   | `-g`, AddressSanitizer + UBSan, bounds-checked standard library (libc++ hardening / `_GLIBCXX_ASSERTIONS`) |
+| `release` | `-O3`, no checks                                                                              |
 
-### Build
+Both presets use strict warnings: `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Wold-style-cast -Wnull-dereference …`, plus extra checks on GCC. To turn warnings into errors, add `-DCMAKE_COMPILE_WARNING_AS_ERROR=ON` when configuring.
 
-_You'll first need to generate the first day_
+The build writes `compile_commands.json` to `build/<preset>/` for clangd.
 
-To build the project, run the following commands:
-
-```bash
-cmake --build build --target adventofcode
-```
-
-You can then run the executable with the following command:
-
-```bash
-./build/adventofcode [--day <number>] [--alldays] [--part 1|2] [--help]
-```
-
-### Run tests
-
-To run the tests, you must build the test target first:
+Without mise:
 
 ```bash
-cmake --build build --target solution_check
+cmake --preset debug
+cmake --build --preset debug --target day03 && ./build/debug/day03
+ctest --preset debug
 ```
-
-Then you can run the tests with the following command:
-
-```bash
-./build/solution_check [--day <number>] [--alldays] [--part 1|2] [--help]
-```
-
-Or you can use your IDE's test runner to run the tests, they should be registered automatically. There's a test for each part of each day.
