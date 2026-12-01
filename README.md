@@ -23,7 +23,7 @@ mise run test         # checks every day's examples (ctest)
 A day file looks like this:
 
 ```cpp
-#include "aoc.hpp"
+#include "prelude.hpp"
 
 namespace {
 
@@ -56,6 +56,7 @@ auto main(int argc, char** argv) -> int {
 - Leave `.part1` or `.part2` out of an example to skip that check. Add another example if part 2 uses a different input.
 - The leading newline of an example literal and the trailing newline of each input are trimmed.
 - `aoc.hpp` also provides `aoc::lines`, `aoc::parse<T>` and `aoc::numbers<T>`.
+- Days include `prelude.hpp`: every standard header, `using namespace std`, and shorthands (`rep`, `all`, `sz`, `debug`, `vdebug`, `inbounds`, `ll`, `pii`, `vi`, `DIRECTIONS`, `DIAGONALS`).
 
 ## Build configuration
 
