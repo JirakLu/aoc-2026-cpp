@@ -12,36 +12,40 @@ constexpr std::string_view example = R"(
 )";
 
 auto part1([[maybe_unused]] std::string_view input) -> aoc::Answer {
-    std::vector<std::vector<char>> grid;
+    size_t mapX = 0, mapY = 0;
 
-    for (const auto line : aoc::lines(input)) {
+    vector<vector<char>> trees;
+    vector<pair<size_t, size_t>> treePoints;
+
+    for (const auto& line : aoc::lines(input)) {
         std::vector<char> row;
         for (const auto& c : line) {
-            row.push_back(c);
+            row.emplace_back(c);
+
+            if (c == '#')
+                treePoints.emplace_back(mapX, mapY);
+
+            mapX++;
         }
-        grid.push_back(row);
+        mapY++;
+        mapX = 0;
+        trees.emplace_back(row);
     }
 
     size_t count = 0;
 
-    for (size_t x = 0; x < grid.size(); ++x) {
-        for (size_t y = 0; y < grid.size(); ++y) {
-            size_t x1 = x + 1, y1 = y + 1;
+    for (size_t i = 0; i < treePoints.size(); ++i) {
+        const auto& [x, y] = treePoints[i];
 
-            char topLeft = grid[x][y];
+        for (size_t j = i + 1; j < treePoints.size() && treePoints[j].second == y; ++j) {
+            const auto& [x1, y1] = treePoints[j];
+            const size_t dx = x1 - x;
 
-            while (x1 < grid.size() && y1 < grid.size()) {
-                char bottomRight = grid[x1][y1];
-                char bottomLeft = grid[x][y1];
-                char topRight = grid[x1][y];
+            if (x + dx >= trees.size() || y + dx >= trees.size())
+                continue;
 
-                if (topLeft == '#' && topRight == '#' && bottomLeft == '#' && bottomRight == '#') {
-                    count++;
-                }
-
-                x1++;
-                y1++;
-            }
+            if (trees[y + dx][x + dx] == '#' && trees[y + dx][x] == '#')
+                count++;
         }
     }
 
@@ -49,41 +53,47 @@ auto part1([[maybe_unused]] std::string_view input) -> aoc::Answer {
 }
 
 auto part2([[maybe_unused]] std::string_view input) -> aoc::Answer {
-    std::vector<std::vector<char>> grid;
+    size_t mapX = 0, mapY = 0;
 
-    for (const auto line : aoc::lines(input)) {
+    vector<vector<char>> trees;
+    vector<pair<size_t, size_t>> treePoints;
+
+    for (const auto& line : aoc::lines(input)) {
         std::vector<char> row;
         for (const auto& c : line) {
-            row.push_back(c);
+            row.emplace_back(c);
+
+            if (c == '#')
+                treePoints.emplace_back(mapX, mapY);
+
+            mapX++;
         }
-        grid.push_back(row);
+        mapY++;
+        mapX = 0;
+        trees.emplace_back(row);
     }
 
     size_t count = 0;
 
-    for (size_t x = 0; x < grid.size(); ++x) {
-        for (size_t y = 0; y < grid.size(); ++y) {
-            char topLeft = grid[x][y];
+    for (size_t i = 0; i < treePoints.size(); ++i) {
+        const auto& [x, y] = treePoints[i];
 
-            for (size_t x1 = x + 1; x1 < grid.size(); ++x1) {
-                for (size_t y1 = y; y1 < grid.size(); ++y1) {
-                    const auto xDiff = x1 - x;
-                    const auto yDiff = y1 - y;
+        for (size_t j = i + 1; j < treePoints.size(); ++j) {
+            const auto& [x1, y1] = treePoints[j];
 
-                    if (x1 < yDiff || x < yDiff)
-                        continue;
-                    if (y1 + xDiff >= grid.size() || y + xDiff >= grid.size())
-                        continue;
+            if (x1 <= x)
+                continue;
 
-                    const auto topRight = grid[x1][y1];
-                    const auto bottomRight = grid[x1 - yDiff][y1 + xDiff];
-                    const auto bottomLeft = grid[x - yDiff][y + xDiff];
+            const size_t dx = x1 - x;
+            const size_t dy = y1 - y;
 
-                    if (topLeft == '#' && topRight == '#' && bottomLeft == '#' && bottomRight == '#') {
-                        count++;
-                    }
-                }
-            }
+            if (y + dx >= trees.size() || y1 + dx >= trees.size())
+                continue;
+            if (x < dy || x1 < dy)
+                continue;
+
+            if (trees[y + dx][x - dy] == '#' && trees[y1 + dx][x1 - dy] == '#')
+                count++;
         }
     }
 
