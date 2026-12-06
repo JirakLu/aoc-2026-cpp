@@ -16,16 +16,17 @@
 #include <string_view>
 #include <vector>
 
-namespace aoc {
+namespace aoc
+{
 
 struct Answer
 {
     std::string value;
 
     Answer() = default;
-    Answer(std::integral auto number) : value{std::to_string(number)} {}
-    Answer(std::string text) : value{std::move(text)} {}
-    Answer(const char* text) : value{text} {}
+    Answer(std::integral auto number) : value { std::to_string(number) } {}
+    Answer(std::string text) : value { std::move(text) } {}
+    Answer(const char* text) : value { text } {}
 
     auto operator==(const Answer&) const -> bool = default;
 };
@@ -53,31 +54,29 @@ inline auto trim(std::string_view text) -> std::string_view {
         text.remove_prefix(1);
     }
     const auto last = text.find_last_not_of("\r\n");
-    return last == std::string_view::npos ? std::string_view{} : text.substr(0, last + 1);
+    return last == std::string_view::npos ? std::string_view {} : text.substr(0, last + 1);
 }
 
 inline auto lines(std::string_view text) {
-    return text | std::views::split('\n') | std::views::transform([](auto&& line) { return std::string_view{line}; });
+    return text | std::views::split('\n') | std::views::transform([](auto&& line) { return std::string_view { line }; });
 }
 
-template<std::integral T = std::int64_t>
-auto parse(std::string_view text) -> T {
-    T value{};
+template <std::integral T = std::int64_t> auto parse(std::string_view text) -> T {
+    T value {};
     const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (error != std::errc{} || end != text.data() + text.size()) {
-        throw std::invalid_argument(std::format("not a number: '{}'", text));
+    if (error != std::errc {} || end != text.data() + text.size()) {
+        throw std::invalid_argument("not a number: '" + std::string(text) + "'");
     }
     return value;
 }
 
-template<std::integral T = std::int64_t>
-auto numbers(std::string_view text) -> std::vector<T> {
+template <std::integral T = std::int64_t> auto numbers(std::string_view text) -> std::vector<T> {
     std::vector<T> result;
     const char* it = text.data();
     const char* const end = text.data() + text.size();
     while (it != end) {
-        T value{};
-        if (const auto [next, error] = std::from_chars(it, end, value); error == std::errc{}) {
+        T value {};
+        if (const auto [next, error] = std::from_chars(it, end, value); error == std::errc {}) {
             result.push_back(value);
             it = next;
         } else {
@@ -87,14 +86,15 @@ auto numbers(std::string_view text) -> std::vector<T> {
     return result;
 }
 
-namespace detail {
+namespace detail
+{
 
 inline auto read_file(const std::string& path) -> std::optional<std::string> {
-    std::ifstream file{path, std::ios::binary};
+    std::ifstream file { path, std::ios::binary };
     if (!file) {
         return std::nullopt;
     }
-    return std::string{std::istreambuf_iterator<char>{file}, {}};
+    return std::string { std::istreambuf_iterator<char> { file }, {} };
 }
 
 inline auto display(const Answer& answer) -> std::string_view {
@@ -137,7 +137,7 @@ inline void solve_timed(const Puzzle& puzzle, int part, std::string_view input) 
 // Checks examples for each part and, unless `--test` is passed, solves the real input for every part whose examples pass.
 inline auto run(const Puzzle& puzzle, int argc, char** argv) -> int {
     const std::vector<std::string_view> args(argv + 1, argv + argc);
-    const bool examples_only = std::ranges::contains(args, std::string_view{"--test"});
+    const bool examples_only = std::ranges::contains(args, std::string_view { "--test" });
 
     std::println("Day {}", puzzle.day);
 
@@ -148,7 +148,7 @@ inline auto run(const Puzzle& puzzle, int argc, char** argv) -> int {
     }
 
     bool passed = true;
-    for (const int part : {1, 2}) {
+    for (const int part : { 1, 2 }) {
         const bool part_passed = detail::check_examples(puzzle, part);
         passed = passed && part_passed;
         if (part_passed && input) {
