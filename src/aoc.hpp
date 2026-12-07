@@ -62,11 +62,19 @@ inline auto lines(std::string_view text) {
 }
 
 template <std::integral T = std::int64_t> auto parse(std::string_view text) -> T {
-    T value {};
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (error != std::errc {} || end != text.data() + text.size()) {
-        throw std::invalid_argument("not a number: '" + std::string(text) + "'");
+    const auto fail = [&] { throw std::invalid_argument("not a number: '" + std::string(text) + "'"); };
+
+    std::string_view digits = text;
+    if (digits.starts_with('+')) {
+        digits.remove_prefix(1);
+        if (digits.starts_with('-') || digits.starts_with('+'))
+            fail(); // reject "+-5", "++5"
     }
+
+    T value {};
+    const auto [end, error] = std::from_chars(digits.data(), digits.data() + digits.size(), value);
+    if (error != std::errc {} || end != digits.data() + digits.size())
+        fail();
     return value;
 }
 
