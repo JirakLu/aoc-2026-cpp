@@ -116,63 +116,72 @@ auto part1([[maybe_unused]] std::string_view input) -> aoc::Answer {
 }
 
 auto part2([[maybe_unused]] std::string_view input) -> aoc::Answer {
-    g.clear();
-    c.clear();
+    ostringstream out;
 
-    vector<pair<Id, variant<Direct, Offset, Between, BetweenSideLeft, BetweenSideRight>>> v;
+    unordered_set<Id> ids;
 
     for (const auto& line : aoc::lines(input)) {
         const auto& split = line | views::split(' ') | ranges::to<vector<string>>();
 
         if (split[2] == "at") {
-            // direct, warm cache
-            c[split[0]] = parse(split[3]);
-            g[split[0]] = Direct(parse(split[3]));
+            // direct
+            ids.insert(split[0]);
         } else if (split[2] == "between") {
             // between 3 -- 0 -- 5
-            g[split[0]] = Between(split[3], split[5]);
-            g[split[3]] = BetweenSideLeft(split[0], split[5]);
-            g[split[5]] = BetweenSideRight(split[3], split[0]);
-            v.emplace_back(split[0], Between(split[3], split[5]));
-            v.emplace_back(split[3], BetweenSideLeft(split[0], split[5]));
-            v.emplace_back(split[5], BetweenSideRight(split[3], split[0]));
+            ids.insert(split[0]);
+            ids.insert(split[3]);
+            ids.insert(split[5]);
         } else {
             // offset
-            g[split[0]] = Offset(parse(split[2]), split[4]);
-            g[split[4]] = Offset(parse(split[2]), split[0]);
-            auto off = parse(split[2]);
-            v.emplace_back(split[0], Offset(off, split[4]));
-            v.emplace_back(split[4], Offset(pii { 0, 0 } - off, split[0]));
+            ids.insert(split[0]);
+            ids.insert(split[4]);
         }
     }
 
-    while (true) {
-        bool did = false;
-
-        for (const auto& [id, rule] : v) {
-            cout << c.size() << endl;
-
-            if (c.contains(id))
-                continue;
-
-            auto isRdy = visit([](const auto& o) { return o.isRdy(); }, rule);
-
-            if (isRdy) {
-                cout << "RDY?" << endl;
-            }
-
-            if (isRdy) {
-                c[id] = visit([](const auto& o) { return o.eval(); }, rule);
-                did = true;
-            }
-        }
-
-        if (!did)
-            break;
+    for (const auto& id : ids) {
+        out << "(declare-const " << id << "_x Int)\n";
+        out << "(declare-const " << id << "_y Int)\n";
     }
 
-    auto res = c["X"];
-    return format("{},{}", res.first, res.second);
+    for (const auto& line : aoc::lines(input)) {
+        const auto& split = line | views::split(' ') | ranges::to<vector<string>>();
+
+        if (split[2] == "at") {
+            // direct
+            auto [x, y] = parse(split[3]);
+            out << "(assert (= " << split[0] << "_x " << (x < 0 ? format("(- {})", abs(x)) : format("{}", x)) << "))\n";
+            out << "(assert (= " << split[0] << "_y " << (y < 0 ? format("(- {})", abs(y)) : format("{}", y)) << "))\n";
+        } else if (split[2] == "between") {
+            // between 3 -- 0 -- 5
+            // (assert (= 3_x (- 0_x (- 5_x 0_x))))
+            out << "(assert (= (* 2 " << split[0] << "_x) (+ " << split[3] << "_x " << split[5] << "_x)))\n";
+            out << "(assert (= (* 2 " << split[0] << "_y) (+ " << split[3] << "_y " << split[5] << "_y)))\n";
+        } else {
+            // offset
+            auto [x, y] = parse(split[2]);
+            out << "(assert (= " << split[0] << "_x (+ " << split[4] << "_x "
+                << (x < 0 ? format("(- {})", abs(x)) : format("{}", x)) << ")))\n";
+
+            out << "(assert (= " << split[0] << "_y (+ " << split[4] << "_y "
+                << (y < 0 ? format("(- {})", abs(y)) : format("{}", y)) << ")))\n";
+        }
+    }
+
+    out << "(check-sat)\n(get-unsat-core)\n";
+
+    out << "(push)\n";
+    out << "(check-sat)\n";
+    out << "(get-value (SHOVEL_x SHOVEL_y))\n";
+    out << "(pop)\n";
+
+    out << "(push)\n";
+    out << "(check-sat)\n";
+    out << "(get-value (X_x X_y))\n";
+    out << "(pop)\n";
+
+    ofstream("/home/lukas/Coding/aoc-2026-cpp/model.smt2") << out.str();
+
+    return {};
 }
 
 } // namespace
