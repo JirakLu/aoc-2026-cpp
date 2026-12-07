@@ -139,8 +139,8 @@ auto part2([[maybe_unused]] std::string_view input) -> aoc::Answer {
     }
 
     for (const auto& id : ids) {
-        out << "(declare-const " << id << "_x Int)\n";
-        out << "(declare-const " << id << "_y Int)\n";
+        out << "(declare-const " << id << "_x Real)\n";
+        out << "(declare-const " << id << "_y Real)\n";
     }
 
     for (const auto& line : aoc::lines(input)) {
@@ -166,8 +166,6 @@ auto part2([[maybe_unused]] std::string_view input) -> aoc::Answer {
                 << (y < 0 ? format("(- {})", abs(y)) : format("{}", y)) << ")))\n";
         }
     }
-
-    out << "(check-sat)\n(get-unsat-core)\n";
 
     out << "(push)\n";
     out << "(check-sat)\n";
