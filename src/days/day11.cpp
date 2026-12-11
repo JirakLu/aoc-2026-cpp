@@ -1,8 +1,4 @@
 #include "prelude.hpp"
-#include <atomic>
-#include <cstdio>
-#include <numeric>
-#include <thread>
 
 namespace
 {
@@ -75,34 +71,25 @@ auto part2([[maybe_unused]] std::string_view input) -> aoc::Answer {
         prog.push_back(in);
     }
 
-    const unsigned n = max(1u, thread::hardware_concurrency());
-    const ll lo = numeric_limits<int>::min(), hi = numeric_limits<int>::max();
-    const ll total = hi - lo + 1;
+    size_t size = 0;
 
-    vector<size_t> counts(n);
-    atomic<ll> done = 0;
-    {
-        vector<jthread> threads;
-        for (unsigned t = 0; t < n; ++t)
-            threads.emplace_back([&, t] {
-                const ll begin = lo + total * t / n, end = lo + total * (t + 1) / n;
-                size_t c = 0;
-                for (ll i = begin; i < end; ++i) {
-                    ll acc = i;
-                    for (const auto& p : prog)
-                        acc = p.apply(acc);
-                    if (acc == 2026)
-                        ++c;
-                    if ((i & 0xFFFFFF) == 0) {
-                        ll d = done += 1 << 24;
-                        printf("%.1f%%\n", 100.0 * d / total);
-                    }
-                }
-                counts[t] = c;
-            });
+    for (int i = numeric_limits<int>::min();; ++i) {
+
+        cout << i << endl;
+
+        ll acc = i;
+
+        for (const auto& p : prog)
+            acc = p.apply(acc);
+
+        if (acc == 2026)
+            size++;
+
+        if (i == numeric_limits<int>::max())
+            break;
     }
 
-    return accumulate(counts.begin(), counts.end(), size_t { 0 });
+    return size;
 }
 
 } // namespace
